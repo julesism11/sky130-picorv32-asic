@@ -73,6 +73,12 @@ tee -file $report_dir/post_synth_area.rpt {
 
 #11. Power Report
 set_power_activity -input -activity 0.1 -duty 0.5
+
+set_power_activity \
+    -input_ports [get_ports resetn] \
+    -activity 0.0 \
+    -duty 1.0
+
 report_power \
     > $report_dir/post_synth_power.rpt
 
