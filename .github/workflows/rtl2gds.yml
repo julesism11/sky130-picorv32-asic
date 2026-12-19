@@ -1,0 +1,123 @@
+
+# =====================================================
+# Project     : ASIC_Development
+# Design      : 32-bit counter
+# Technology  : SKY130HD
+# Flow Stage  : Synthesis only
+# =====================================================
+
+name: RTL-to-GDS - SKY130HD
+
+# 1. Workflow trigger
+on:
+  workflow_dispatch:
+
+# 2. Repository permissions
+permissions:
+  contents: read
+
+# 3. Environment variables
+env:
+  ORFS_IMAGE: openroad/orfs:latest
+
+# 4. Synthesis job
+jobs:
+  synthesis:
+    name: SKY130HD Synthesis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+
+      # 5. Obtain our design repository
+      - name: Checkout design repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # 6. Obtain ORFS tools and technology platform
+      - name: Download ORFS Docker image
+        run: |
+          docker pull "$ORFS_IMAGE"
+
+      # 7. Prepare output directory
+      - name: Prepare output directory
+        run: |
+          mkdir -p build
+
+          git rev-parse HEAD > build/design_commit.txt
+
+          docker image inspect "$ORFS_IMAGE" \
+            > build/docker_image.json
+
+      # 8. Verify tools and SKY130HD platform
+      - name: Check implementation environment
+        run: |
+          set -o pipefail
+
+          docker run --rm \
+            --entrypoint /bin/bash \
+            "$ORFS_IMAGE" -c '
+              set -eo pipefail
+
+              cd /OpenROAD-flow-scripts
+              source env.sh
+
+              echo "===== Tool versions ====="
+              yosys -V
+              openroad -version
+
+              echo "===== SKY130HD platform ====="
+              test -f flow/platforms/sky130hd/config.mk
+
+              ls -lh flow/platforms/sky130hd/lib
+              ls -lh flow/platforms/sky130hd/lef
+
+              echo "===== Environment ready ====="
+            ' 2>&1 | tee build/environment.log
+
+      # 9. Execute synthesis
+      - name: Run SKY130HD synthesis
+        run: |
+          set -o pipefail
+
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/project:ro" \
+            -v "$GITHUB_WORKSPACE/build:/output" \
+            --entrypoint /bin/bash \
+            "$ORFS_IMAGE" -c '
+              set -eo pipefail
+
+              cd /OpenROAD-flow-scripts
+              source env.sh
+              cd flow
+
+              make \
+                DESIGN_CONFIG=/project/config/sky130hd/config.mk \
+                WORK_HOME=/output \
+                NUM_CORES=2 \
+                synth
+
+              echo "===== Synthesis completed ====="
+              echo "===== Running post-synthesis STA ====="
+              openroad -exit /project/scripts/signoff/post_synth_sta.tcl
+              ' 2>&1 | tee build/synthesis.log
+
+      # 10. Display generated files
+      - name: List synthesis outputs
+        if: always()
+        run: |
+          echo "===== Generated files ====="
+          find build -maxdepth 6 -type f | sort
+
+      # 11. Upload synthesis outputs
+      - name: Upload synthesis artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sky130hd-counter-synthesis
+          path: build/
+          retention-days: 14
+          if-no-files-found: warn
