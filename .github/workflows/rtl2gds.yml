@@ -1,7 +1,7 @@
 
 # =====================================================
 # Project     : ASIC_Development
-# Design      : 32-bit counter
+# Design      : picorv32
 # Technology  : SKY130HD
 # Flow Stage  : Synthesis only
 # =====================================================
@@ -117,7 +117,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sky130hd-counter-synthesis
+          name: sky130hd-picorv32-synthesis
           path: build/
           retention-days: 14
           if-no-files-found: warn
