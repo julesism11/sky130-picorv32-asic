@@ -1,7 +1,7 @@
 
 # =====================================================
 # Project     : ASIC_Development
-# Design      : 32-bit counter
+# Design      : picorv32
 # Technology  : SKY130HD
 # Flow        : OpenROAD-flow-scripts
 # =====================================================
@@ -10,17 +10,17 @@
 PROJECT_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 
 # 1. Design identification
-export DESIGN_NAME = counter
-export DESIGN_NICKNAME = counter
+export DESIGN_NAME = picorv32
+export DESIGN_NICKNAME = picorv32
 
 # 2. Technology platform
 export PLATFORM = sky130hd
 
 # 3. RTL source files
-export VERILOG_FILES = $(PROJECT_ROOT)/rtl/counter.v
+export VERILOG_FILES = $(PROJECT_ROOT)/rtl/picorv32.v
 
 # 4. Timing constraints
-export SDC_FILE = $(PROJECT_ROOT)/constraints/counter.sdc
+export SDC_FILE = $(PROJECT_ROOT)/constraints/picorv32.sdc
 
 # 5. Floorplan configuration
 export CORE_UTILIZATION = 50
