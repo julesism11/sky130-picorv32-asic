@@ -136,19 +136,20 @@ puts "Post-synthesis STA completed."
 # Automatic clock period sweep
 # =====================================================
 
-source /project/scripts/signoff/clock_period_sweep.tcl
+#source /project/scripts/signoff/clock_period_sweep.tcl
 
-clock_period_sweep \
-    clk \
-    10.000 \
-    0.100 \
-    0.500 \
-    $report_dir
+#clock_period_sweep \
+#    clk \
+#   10.000 \
+#    0.100 \
+#    0.500 \
+#    $report_dir
 
 # Restore original timing constraints
-read_sdc /project/constraints/picorv32.sdc
+#read_sdc /project/constraints/picorv32.sdc
 
-puts "Clock sweep analysis completed."
+puts "Disable clock sweep analysis"
+#puts "Clock sweep analysis completed."
 
 
 exit
