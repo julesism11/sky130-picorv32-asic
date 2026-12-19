@@ -1,12 +1,12 @@
 
 # =====================================================
 # Project : ASIC_Development
-# Design  : counter
+# Design  : picorv32
 # Stage   : Post-synthesis STA
 # =====================================================
 
-set result_dir /output/results/sky130hd/counter/base
-set report_dir /output/reports/sky130hd/counter/base
+set result_dir /output/results/sky130hd/picorv32/base
+set report_dir /output/reports/sky130hd/picorv32/base
 set platform_dir /OpenROAD-flow-scripts/flow/platforms/sky130hd
 
 file mkdir $report_dir
@@ -18,7 +18,7 @@ read_liberty $platform_dir/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 read_db $result_dir/1_synth.odb
 
 # 3. Read timing constraints
-read_sdc /project/constraints/counter.sdc
+read_sdc /project/constraints/picorv32.sdc
 
 # 4. Check timing constraints
 check_setup -verbose > $report_dir/post_synth_check_setup.rpt
@@ -146,7 +146,7 @@ clock_period_sweep \
     $report_dir
 
 # Restore original timing constraints
-read_sdc /project/constraints/counter.sdc
+read_sdc /project/constraints/picorv32.sdc
 
 puts "Clock sweep analysis completed."
 
