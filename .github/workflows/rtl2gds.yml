@@ -6,7 +6,7 @@
 # Flow Stage  : Synthesis only
 # =====================================================
 
-name: RTL-to-GDS - SKY130HD
+name: Picorv32 - SKY130HD
 
 # 1. Workflow trigger
 on:
@@ -25,7 +25,7 @@ jobs:
   synthesis:
     name: SKY130HD Synthesis
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
 
