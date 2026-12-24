@@ -281,6 +281,53 @@ set_dont_use {sky130_fd_sc_hd__*clk*}
 
 repair_design -pre_placement -verbose
 
+
+# =====================================================
+# Register instance naming standardization
+# =====================================================
+
+puts "===== REGISTER RENAMING ====="
+
+set block [ord::get_db_block]
+set renamed 0
+
+set fp [open $report_dir/register_name_mapping.rpt w]
+
+foreach inst [$block getInsts] {
+
+    set old_name [$inst getName]
+
+    # Normalize escaped characters for name conversion
+    set name [string map [list "\\" ""] $old_name]
+
+    # Identify Yosys-generated DFF instance names
+    if {![regexp {^(.+)\$_S?DFF[A-Za-z0-9_]*_$} \
+        $name -> stem]} {
+        continue
+    }
+
+    # Replace special characters with underscores
+    regsub -all {[^A-Za-z0-9_]+} $stem "_" stem
+
+    # Create standardized register name
+    set new_name "[string trimright $stem _]_reg"
+
+    # Rename instance and check for name collision
+    if {![$inst rename $new_name]} {
+        close $fp
+        error "Register rename failed: $new_name"
+    }
+
+    puts $fp "$old_name -> $new_name"
+
+    incr renamed
+}
+
+close $fp
+
+puts "Total registers renamed: $renamed"
+
+
 report_worst_slack -max -digits 3
 report_tns -max -digits 3
 report_design_area
