@@ -88,4 +88,22 @@ write_verilog $result_dir/1_scan_replace.v
 
 puts "===== SCAN REPLACEMENT COMPLETED ====="
 
+# 9. Scan chain planning
+puts "===== SCAN CHAIN PLAN ====="
+
+tee -file $report_dir/scan_chain_plan.rpt {
+    report_dft_plan -verbose
+}
+
+# 10. Scan chain stitching
+puts "===== RUNNING SCAN STITCHING ====="
+
+execute_dft_plan
+
+# 11. Save scan-inserted design
+write_db $result_dir/1_dft_stitched.odb
+write_verilog $result_dir/1_dft_stitched.v
+
+puts "===== DFT INSERTION COMPLETED ====="
+
 exit
