@@ -107,6 +107,34 @@ report_worst_slack -max -digits 3
 report_tns -max -digits 3
 report_design_area
 
+report_worst_slack -max -digits 3 \
+    > $report_dir/1_dft_stitched_summary.rpt
+
+report_tns -max -digits 3 \
+    >> $report_dir/1_dft_stitched_summary.rpt
+
+report_worst_slack -min -digits 3 \
+    >> $report_dir/1_dft_stitched_summary.rpt
+
+report_tns -min -digits 3 \
+    >> $report_dir/1_dft_stitched_summary.rpt
+
+tee -file $report_dir/1_dft_stitched_area.rpt {
+    report_design_area
+    }
+
+#11. Power Report
+set_power_activity -input -activity 0.1 -duty 0.5
+
+set_power_activity \
+    -input_ports [get_ports resetn] \
+    -activity 0.0 \
+    -duty 1.0
+
+report_power \
+    > $report_dir/1_dft_stitched_power.rpt
+
+
 report_checks \
     -path_delay max \
     -group_path_count 50 \
