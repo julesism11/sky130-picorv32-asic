@@ -157,5 +157,34 @@ puts "Post-synthesis STA completed."
 puts "Disable clock sweep analysis"
 #puts "Clock sweep analysis completed."
 
+# =====================================================
+# Check OpenROAD logic optimization capabilities
+# =====================================================
+
+puts "\n===== OpenROAD Optimization Capabilities ====="
+
+foreach cmd {
+    restructure
+    resynth
+    resynth_annealing
+    resynth_genetic
+    repair_timing
+    repair_design
+} {
+    if {[llength [info commands $cmd]] > 0} {
+        puts "$cmd : AVAILABLE"
+    } else {
+        puts "$cmd : NOT AVAILABLE"
+    }
+}
+
+puts "\n===== Restructure Command Options ====="
+
+if {[llength [info commands restructure]] > 0} {
+    help restructure
+}
+
+puts "===== Capability Check Completed ====="
+
 
 exit
