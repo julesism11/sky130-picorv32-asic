@@ -197,6 +197,17 @@ report_worst_slack -max -digits 3
 report_tns -max -digits 3
 report_design_area
 
+# Report internal register-to-register timing
+report_checks \
+    -from [all_registers] \
+    -to [all_registers] \
+    -path_delay max \
+    -group_path_count 10 \
+    -format full_clock_expanded \
+    -fields {slew cap fanout net} \
+    -digits 3 \
+    > $report_dir/post_synth_reg2reg.rpt
+
 # Create writable working directory
 set resynth_dir $report_dir/resynth_work
 file mkdir $resynth_dir
