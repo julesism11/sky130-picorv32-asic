@@ -1,11 +1,11 @@
 # ==================================================
 # Design     : PicoRV32
 # Technology : SKY130HD
-# Frequency  : 20 MHz
+# Frequency  : 100MHz
 # ==================================================
 
 # 1. Clock definition
-create_clock -name CLK -period 50.0 [get_ports clk]
+create_clock -name CLK -period 10.0 [get_ports clk]
 
 # 2. Clock uncertainty
 set_clock_uncertainty -setup 0.5 [get_clocks CLK]
