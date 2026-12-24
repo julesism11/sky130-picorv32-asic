@@ -64,7 +64,10 @@ report_cell_count \
 # 5. Configure DFT
 set_dft_config \
     -max_length 400 \
-    -clock_mixing no_mix
+    -clock_mixing no_mix \
+    -scan_enable_name_pattern scan_enable \
+    -scan_in_name_pattern {scan_in_{}} \
+    -scan_out_name_pattern {scan_out_{}}
 
 report_dft_config
 
