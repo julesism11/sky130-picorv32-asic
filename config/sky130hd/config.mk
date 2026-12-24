@@ -30,6 +30,9 @@ export CORE_MARGIN = 5
 # 6. Placement configuration
 export PLACE_DENSITY = 0.60
 
+# 7. Cell usage restrictions
+export DONT_USE_CELLS += sky130_fd_sc_hd__*clk*
+
 # =====================================================
 # End of design configuration
 # =====================================================
