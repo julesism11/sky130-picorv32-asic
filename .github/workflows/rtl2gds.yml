@@ -103,6 +103,10 @@ jobs:
               echo "===== Synthesis completed ====="
               echo "===== Running post-synthesis STA ====="
               openroad -exit /project/scripts/signoff/post_synth_sta.tcl
+
+              echo "===== Running DFT scan replacement ====="
+              openroad -exit /project/scripts/dft/scan_replace.tcl
+          
               ' 2>&1 | tee build/synthesis.log
 
       # 10. Display generated files
