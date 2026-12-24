@@ -1,0 +1,170 @@
+# =====================================================
+# Project    : ASIC_Development
+# Design     : picorv32
+# Technology : SKY130HD
+# Flow Stage : Synthesis clock sweep
+# =====================================================
+
+name: PicoRV32 - Clock Sweep
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ORFS_IMAGE: openroad/orfs:latest
+
+jobs:
+  synthesis:
+    name: Synthesis - ${{ matrix.clock_period }}ns
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    # 1. Define clock sweep matrix
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        clock_period: [50, 40]
+
+    env:
+      CLOCK_PERIOD_NS: ${{ matrix.clock_period }}
+
+    steps:
+
+      # 2. Checkout design repository
+      - name: Checkout design repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # 3. Download ORFS Docker image
+      - name: Download ORFS Docker image
+        run: |
+          docker pull "$ORFS_IMAGE"
+
+      # 4. Prepare output directory
+      - name: Prepare output directory
+        run: |
+          mkdir -p build
+
+          git rev-parse HEAD > build/design_commit.txt
+
+          docker image inspect "$ORFS_IMAGE" \
+            > build/docker_image.json
+
+          echo "$CLOCK_PERIOD_NS" \
+            > build/clock_period_ns.txt
+
+      # 5. Generate clock-specific SDC
+      - name: Generate synthesis SDC
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          period = float(os.environ["CLOCK_PERIOD_NS"])
+
+          source = Path("constraints/picorv32.sdc")
+          target = Path("build/picorv32.sdc")
+
+          sdc = source.read_text()
+
+          old = "create_clock -name CLK -period 50.0 [get_ports clk]"
+          new = f"create_clock -name CLK -period {period} [get_ports clk]"
+
+          if sdc.count(old) != 1:
+              raise RuntimeError("Expected one baseline clock constraint")
+
+          sdc = sdc.replace(old, new)
+
+          sdc = sdc.replace(
+              "# Frequency  : 20 MHz",
+              f"# Frequency  : {1000 / period:g} MHz"
+          )
+
+          target.write_text(sdc)
+
+          print(f"Clock period: {period} ns")
+          print(f"Frequency: {1000 / period:g} MHz")
+          print(sdc)
+          PY
+
+      # 6. Verify tools and platform
+      - name: Check implementation environment
+        run: |
+          set -o pipefail
+
+          docker run --rm \
+            --entrypoint /bin/bash \
+            "$ORFS_IMAGE" -c '
+              set -eo pipefail
+
+              cd /OpenROAD-flow-scripts
+              source env.sh
+
+              echo "===== Tool versions ====="
+              yosys -V
+              openroad -version
+
+              echo "===== SKY130HD platform ====="
+              test -f flow/platforms/sky130hd/config.mk
+
+              ls -lh flow/platforms/sky130hd/lib
+              ls -lh flow/platforms/sky130hd/lef
+            ' 2>&1 | tee build/environment.log
+
+      # 7. Run synthesis and post-synthesis STA
+      - name: Run SKY130HD synthesis
+        run: |
+          set -o pipefail
+
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e POST_SYNTH_SDC=/output/picorv32.sdc \
+            -v "$GITHUB_WORKSPACE:/project:ro" \
+            -v "$GITHUB_WORKSPACE/build:/output" \
+            --entrypoint /bin/bash \
+            "$ORFS_IMAGE" -c '
+              set -eo pipefail
+
+              cd /OpenROAD-flow-scripts
+              source env.sh
+              cd flow
+
+              echo "===== Active SDC ====="
+              cat "$POST_SYNTH_SDC"
+
+              make \
+                DESIGN_CONFIG=/project/config/sky130hd/config.mk \
+                SDC_FILE="$POST_SYNTH_SDC" \
+                WORK_HOME=/output \
+                NUM_CORES=2 \
+                synth
+
+              echo "===== Synthesis completed ====="
+              echo "===== Running post-synthesis STA ====="
+
+              openroad -exit /project/scripts/signoff/post_synth_sta.tcl
+
+            ' 2>&1 | tee build/synthesis.log
+
+      # 8. Display generated files
+      - name: List synthesis outputs
+        if: always()
+        run: |
+          echo "===== Generated files ====="
+          find build -maxdepth 6 -type f | sort
+
+      # 9. Upload synthesis artifacts
+      - name: Upload synthesis artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sky130hd-picorv32-${{ matrix.clock_period }}ns
+          path: build/
+          retention-days: 14
+          if-no-files-found: warn
