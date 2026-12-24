@@ -187,4 +187,75 @@ if {[llength [info commands restructure]] > 0} {
 puts "===== Capability Check Completed ====="
 
 
+# =====================================================
+# Experiment: Timing-driven local resynthesis
+# =====================================================
+
+puts "\n===== BEFORE RESYNTHESIS ====="
+
+report_worst_slack -max -digits 3
+report_tns -max -digits 3
+report_design_area
+
+# Create writable working directory
+set resynth_dir $report_dir/resynth_work
+file mkdir $resynth_dir
+
+set original_dir [pwd]
+cd $resynth_dir
+
+# 1. Execute timing-driven resynthesis
+puts "\n===== RUNNING RESYNTHESIS ====="
+
+resynth
+
+cd $original_dir
+
+# 2. Report optimized design
+puts "\n===== AFTER RESYNTHESIS ====="
+
+report_worst_slack -max -digits 3
+report_tns -max -digits 3
+report_design_area
+
+# 3. Generate timing summary
+report_worst_slack -max -digits 3 \
+    > $report_dir/post_resynth_summary.rpt
+
+report_tns -max -digits 3 \
+    >> $report_dir/post_resynth_summary.rpt
+
+report_worst_slack -min -digits 3 \
+    >> $report_dir/post_resynth_summary.rpt
+
+report_tns -min -digits 3 \
+    >> $report_dir/post_resynth_summary.rpt
+
+# 4. Generate detailed setup timing report
+report_checks \
+    -path_delay max \
+    -group_path_count 50 \
+    -format full_clock_expanded \
+    -fields {slew cap fanout net} \
+    -digits 3 \
+    > $report_dir/post_resynth_setup.rpt
+
+# 5. Generate area report
+tee -file $report_dir/post_resynth_area.rpt {
+    report_design_area
+}
+
+# 6. Report cell count
+set block [ord::get_db_block]
+set new_cell_count [llength [$block getInsts]]
+
+puts "Resynthesized cell count: $new_cell_count"
+
+# 7. Save optimized database and netlist
+write_db $result_dir/1_resynth.odb
+write_verilog $result_dir/1_resynth.v
+
+puts "\n===== RESYNTHESIS COMPLETED ====="
+
+
 exit
