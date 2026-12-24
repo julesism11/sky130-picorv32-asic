@@ -271,6 +271,38 @@ puts "Resynthesized cell count: $new_cell_count"
 write_db $result_dir/1_resynth.odb
 write_verilog $result_dir/1_resynth.v
 
+# =====================================================
+# Electrical design rule optimization
+# =====================================================
+
+puts "===== RUNNING REPAIR DESIGN ====="
+
+set_dont_use {sky130_fd_sc_hd__*clk*}
+
+repair_design -pre_placement -verbose
+
+report_worst_slack -max -digits 3
+report_tns -max -digits 3
+report_design_area
+
+report_checks \
+    -path_delay max \
+    -group_path_count 50 \
+    -format full_clock_expanded \
+    -fields {slew cap fanout net} \
+    -digits 3 \
+    > $report_dir/post_repair_design_setup.rpt
+
+report_check_types \
+    -max_slew \
+    -max_capacitance \
+    -max_fanout \
+    -violators \
+    > $report_dir/post_repair_design_drv.rpt
+
+write_db $result_dir/1_repair_design.odb
+write_verilog $result_dir/1_repair_design.v
+
 puts "\n===== RESYNTHESIS COMPLETED ====="
 
 
