@@ -22,3 +22,6 @@ set_input_delay -clock CLK -min 0.0 $non_clock_inputs
 # 5. Output constraints
 set_output_delay -clock CLK -max 5.0 [all_outputs]
 set_output_delay -clock CLK -min 0.0 [all_outputs]
+
+# Temporary first
+set_case_analysis 1 [get_ports resetn]
