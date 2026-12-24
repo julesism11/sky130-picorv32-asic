@@ -103,9 +103,29 @@ puts "===== RUNNING SCAN STITCHING ====="
 
 execute_dft_plan
 
+report_worst_slack -max -digits 3
+report_tns -max -digits 3
+report_design_area
+
+report_checks \
+    -path_delay max \
+    -group_path_count 50 \
+    -format full_clock_expanded \
+    -fields {slew cap fanout net} \
+    -digits 3 \
+    > $report_dir/1_dft_stitched_setup.rpt
+
+report_check_types \
+    -max_slew \
+    -max_capacitance \
+    -max_fanout \
+    -violators \
+    > $report_dir/1_dft_stitched_drv.rpt
+
 # 11. Save scan-inserted design
 write_db $result_dir/1_dft_stitched.odb
 write_verilog $result_dir/1_dft_stitched.v
+
 
 puts "===== DFT INSERTION COMPLETED ====="
 
