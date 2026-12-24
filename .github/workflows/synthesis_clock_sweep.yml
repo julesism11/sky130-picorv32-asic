@@ -18,7 +18,7 @@ env:
 
 jobs:
   synthesis:
-    name: Synthesis - ${{ matrix.clock_period }}ns
+    name: Synthesis - ${{ matrix.clock_period }}ns - ABC_AREA_${{ matrix.abc_area }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -27,10 +27,12 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        clock_period: [50, 40, 30, 20, 10]
+        clock_period: [20]
+        abc_area: [0, 1]
 
     env:
       CLOCK_PERIOD_NS: ${{ matrix.clock_period }}
+      ABC_AREA: ${{ matrix.abc_area }}
 
     steps:
 
@@ -125,6 +127,7 @@ jobs:
             --user "$(id -u):$(id -g)" \
             -e HOME=/tmp \
             -e POST_SYNTH_SDC=/output/picorv32.sdc \
+            -e ABC_AREA \
             -v "$GITHUB_WORKSPACE:/project:ro" \
             -v "$GITHUB_WORKSPACE/build:/output" \
             --entrypoint /bin/bash \
@@ -143,6 +146,7 @@ jobs:
                 SDC_FILE="$POST_SYNTH_SDC" \
                 WORK_HOME=/output \
                 NUM_CORES=2 \
+                ABC_AREA="$ABC_AREA" \
                 synth
 
               echo "===== Synthesis completed ====="
@@ -164,7 +168,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sky130hd-picorv32-${{ matrix.clock_period }}ns
+          name: sky130hd-picorv32-${{ matrix.clock_period }}ns-area${{ matrix.abc_area }}
           path: build/
           retention-days: 14
           if-no-files-found: warn
