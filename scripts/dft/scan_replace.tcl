@@ -1,0 +1,91 @@
+
+# =====================================================
+# Project : ASIC_Development
+# Design  : PicoRV32
+# Stage   : DFT Scan Replacement
+# =====================================================
+
+set result_dir /output/results/sky130hd/picorv32/base
+set report_dir /output/reports/sky130hd/picorv32/base
+set platform_dir /OpenROAD-flow-scripts/flow/platforms/sky130hd
+
+file mkdir $report_dir
+
+# 1. Read library and optimized synthesis database
+read_liberty $platform_dir/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+
+read_db $result_dir/1_repair_design.odb
+
+read_sdc /project/constraints/picorv32.sdc
+
+# 2. Check DFT capabilities
+foreach cmd {
+    set_dft_config
+    report_dft_config
+    scan_replace
+    report_dft_plan
+    execute_dft_plan
+} {
+    if {[llength [info commands $cmd]] == 0} {
+        error "DFT command unavailable: $cmd"
+    }
+    puts "$cmd : AVAILABLE"
+}
+
+# 3. Cell distribution reporting procedure
+proc report_cell_count {filename} {
+    set block [ord::get_db_block]
+    array set counts {}
+
+    foreach inst [$block getInsts] {
+        set master [$inst getMaster]
+        set name [$master getName]
+        incr counts($name)
+    }
+
+    set fp [open $filename w]
+
+    foreach name [lsort [array names counts]] {
+        puts $fp [format "%-45s %8d" \
+            $name $counts($name)]
+    }
+
+    close $fp
+}
+
+# 4. Before DFT insertion
+puts "===== BEFORE SCAN REPLACEMENT ====="
+
+report_design_area
+
+report_cell_count \
+    $report_dir/pre_dft_cell_count.rpt
+
+# 5. Configure DFT
+set_dft_config \
+    -max_length 400 \
+    -clock_mixing no_mix
+
+report_dft_config
+
+# 6. Replace functional flops
+puts "===== RUNNING SCAN REPLACEMENT ====="
+
+scan_replace
+
+# 7. After DFT insertion
+puts "===== AFTER SCAN REPLACEMENT ====="
+
+report_design_area
+
+report_cell_count \
+    $report_dir/post_dft_cell_count.rpt
+
+# 8. Save scan-replaced database
+write_db $result_dir/1_scan_replace.odb
+
+write_verilog $result_dir/1_scan_replace.v
+
+puts "===== SCAN REPLACEMENT COMPLETED ====="
+
+exit
