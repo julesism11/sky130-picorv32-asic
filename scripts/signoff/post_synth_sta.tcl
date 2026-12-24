@@ -218,6 +218,11 @@ cd $resynth_dir
 # 1. Execute timing-driven resynthesis
 puts "\n===== RUNNING RESYNTHESIS ====="
 
+# Restrict clock cells during optimization
+set_dont_use {sky130_fd_sc_hd__*clk*}
+
+report_dont_use
+
 resynth
 
 cd $original_dir
