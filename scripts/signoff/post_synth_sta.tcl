@@ -18,7 +18,13 @@ read_liberty $platform_dir/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 read_db $result_dir/1_synth.odb
 
 # 3. Read timing constraints
-read_sdc /project/constraints/picorv32.sdc
+if {[info exists ::env(POST_SYNTH_SDC)]} {
+    set sdc_file $::env(POST_SYNTH_SDC)
+} else {
+    set sdc_file /project/constraints/picorv32.sdc
+}
+puts "Reading SDC file $sdc_file"
+read_sdc $sdc_file
 
 # 4. Check timing constraints
 check_setup -verbose > $report_dir/post_synth_check_setup.rpt
