@@ -79,6 +79,9 @@ source /project/scripts/floorplan/io_constraints.tcl
 
 write_pin_placement $output_dir/io_pin_placement.tcl
 
+# Physical cell insertion
+source /project/scripts/floorplan/physical_cells.tcl
+
 # 8. Report design area
 tee -file $output_dir/floorplan_area.rpt {
     report_design_area
