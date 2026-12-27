@@ -106,6 +106,9 @@ jobs:
 
               echo "===== Running DFT scan replacement ====="
               openroad -exit /project/scripts/dft/scan_replace.tcl
+
+              echo "===== Running Floorplan ====="
+              openroad -exit /project/scripts/floorplan/init_floorplan.tcl
           
               ' 2>&1 | tee build/synthesis.log
 
