@@ -7,7 +7,7 @@
 
 set result_dir /output/results/sky130hd/picorv32/base
 set platform_dir /OpenROAD-flow-scripts/flow/platforms/sky130hd
-set output_dir /output/floorplan/baseline
+set output_dir /output/floorplan/top_io
 
 file mkdir $output_dir
 
@@ -40,12 +40,44 @@ puts "===== CREATING ROUTING TRACKS ====="
 
 make_tracks
 
+# Report available routing layers
+
+set tech [ord::get_db_tech]
+set block [ord::get_db_block]
+set dbu [$block getDbUnitsPerMicron]
+
+set fp [open $output_dir/routing_layers.rpt w]
+
+puts $fp [format "%-10s %-12s %10s %10s %10s" \
+    "Layer" "Direction" "Width(um)" "PitchX(um)" "PitchY(um)"]
+
+foreach layer [$tech getLayers] {
+
+    if {[$layer getRoutingLevel] == 0} {
+        continue
+    }
+
+    puts $fp [format "%-10s %-12s %10.3f %10.3f %10.3f" \
+        [$layer getName] \
+        [$layer getDirection] \
+        [expr {double([$layer getWidth]) / $dbu}] \
+        [expr {double([$layer getPitchX]) / $dbu}] \
+        [expr {double([$layer getPitchY]) / $dbu}]]
+}
+
+close $fp
+
 # 7. Place IO pins
 puts "===== PLACING IO PINS ====="
 
-place_pins \
-    -hor_layers met3 \
-    -ver_layers met2
+#place_pins \
+#    -hor_layers met3 \
+#    -ver_layers met2
+
+# Constrained IO placement
+source /project/scripts/floorplan/io_constraints.tcl
+
+write_pin_placement $output_dir/io_pin_placement.tcl
 
 # 8. Report design area
 tee -file $output_dir/floorplan_area.rpt {
