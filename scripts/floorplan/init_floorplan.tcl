@@ -94,4 +94,7 @@ write_def $output_dir/2_floorplan.def
 
 puts "===== FLOORPLAN COMPLETED ====="
 
+# Power planning
+source /project/scripts/floorplan/power_plan.tcl
+
 exit
